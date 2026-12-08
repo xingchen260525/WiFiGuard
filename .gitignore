@@ -1,0 +1,30 @@
+# ---- 编译产物 / 打包产物 ----
+*.exe
+*.dll
+*.pdb
+*.zip
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+
+# ---- 日志 / 备份 / 本机配置 ----
+*.log
+*.bak
+config.ini
+config.ini.testbak
+KsuModule/config/state.conf
+KsuModule/config/ssids.txt
+KsuModule/config/apps.txt
+netinfo*.txt
+
+# ---- 界面截图与设计稿（本地留着，不进仓库）----
+snap*.png
+guide*.png
+preview*.png
+setup*.png
+guide-shot.png
+
+# ---- 测试脚本：想保留复现记录就把下面这行注释掉 ----
+wg-*.ps1

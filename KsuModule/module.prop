@@ -1,0 +1,6 @@
+id=wifiguard
+name=WiFiGuard 网络守卫
+version=v3.5
+versionCode=350
+author=WiFiGuard Project
+description=连上指定 WiFi 时禁止指定应用联网。按 UID 在内核层丢包，不接管流量、不占 VPN。配置存在 /data/adb/wifiguard，重装模块不再丢勾选；断开 WiFi 或走流量立即放行，只在认证/切换途中按宽限期继续拦。

@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<title>WiFiGuard</title>
+<style>
+:root{
+  --bg:#eff2f7;--card:#ffffff;--txt:#0f172a;--sub:#64748b;--line:#e9edf4;
+  --pri:#2563eb;--pri2:#4f46e5;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;
+  --sh:0 1px 2px rgba(15,23,42,.05),0 10px 26px -14px rgba(15,23,42,.28);
+  --r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--txt);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  padding-bottom:26px;
+}
+
+/* ---------- 头部 ---------- */
+.hero{
+  position:relative;overflow:hidden;color:#fff;
+  background:linear-gradient(135deg,#2563eb 0%,#4f46e5 55%,#7c3aed 100%);
+  padding:24px 18px 58px;
+  border-radius:0 0 26px 26px;
+}
+.hero:before{
+  content:"";position:absolute;width:190px;height:190px;right:-70px;top:-95px;border-radius:50%;
+  background:rgba(255,255,255,.14);
+}
+.hero:after{
+  content:"";position:absolute;width:90px;height:90px;left:-40px;bottom:-45px;border-radius:50%;
+  background:rgba(255,255,255,.10);
+}
+.brand{position:relative;font-size:23px;font-weight:800;letter-spacing:.4px}
+.bsub{position:relative;margin:5px 0 0;font-size:12.5px;opacity:.85}
+.state{position:relative;display:flex;align-items:center;gap:9px;margin-top:18px;font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.16);transition:.2s}
+.dot.on{background:#ff5d5d}
+.dot.warn{background:#ffc94d}
+.dot.off{background:#c7d0dd}
+.ssid{
+  margin-left:auto;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:12.5px;background:rgba(255,255,255,.18);padding:5px 11px;border-radius:999px;
+}
+
+/* ---------- 卡片 ---------- */
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+.card{
+  background:var(--card);border-radius:var(--r);box-shadow:var(--sh);
+  padding:16px;margin-top:14px;
+}
+.card.lift{margin-top:-38px;padding:17px 16px}
+.row{display:flex;align-items:center;gap:14px}
+.rowmain{flex:1;min-width:0}
+h2{margin:0;font-size:16px;font-weight:750;letter-spacing:.2px}
+.rowmain p{margin:4px 0 0;font-size:12.5px;color:var(--sub)}
+.meta{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);
+  font-size:12.5px;color:var(--sub);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.meta .k{color:#94a3b8}
+.pill{background:#f1f5fb;color:#475569;border-radius:8px;padding:2px 8px;font-size:12px}
+.pill.ok{background:#e9f7ef;color:var(--ok)}
+.pill.bad{background:#fef2f2;color:var(--bad)}
+
+/* 开关 */
+.switch{position:relative;width:54px;height:31px;flex:0 0 auto}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.switch i{position:absolute;inset:0;background:#d5dae3;border-radius:999px;transition:.22s}
+.switch i:after{
+  content:"";position:absolute;width:25px;height:25px;border-radius:50%;background:#fff;
+  top:3px;left:3px;transition:.22s;box-shadow:0 1px 4px rgba(15,23,42,.28);
+}
+.switch input:checked + i{background:linear-gradient(135deg,var(--pri),var(--pri2))}
+.switch input:checked + i:after{transform:translateX(23px)}
+.switch input:disabled + i{opacity:.45}
+
+/* 卡片头 */
+.cardhead{display:flex;align-items:center;gap:10px}
+.cardhead h2{flex:1}
+.count{font-size:12px;color:var(--sub);background:#f1f5fb;border-radius:999px;padding:2px 9px}
+.hint{margin:6px 0 0;font-size:12.5px;color:var(--sub)}
+
+/* 搜索 */
+.search{display:flex;align-items:center;gap:8px;background:#f4f6fa;border-radius:12px;padding:10px 12px;margin:12px 0 4px}
+.search svg{flex:0 0 auto;opacity:.5}
+.search input{flex:1;border:0;background:transparent;font-size:14px;color:var(--txt);outline:none;padding:0}
+.search input::placeholder{color:#a8b2c3}
+
+/* 列表 */
+.list{margin-top:6px;max-height:352px;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+.list::-webkit-scrollbar{width:6px}
+.list::-webkit-scrollbar-thumb{background:#d7dde7;border-radius:3px}
+.list::-webkit-scrollbar-track{background:transparent}
+.item{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:12px;cursor:pointer;transition:background .15s}
+.item + .item{margin-top:2px}
+.item:active{background:#eff4ff}
+.item.on{background:#f2f6ff}
+.item.on:active{background:#e8f0ff}
+.box{
+  width:22px;height:22px;border-radius:7px;border:1.5px solid #cfd6e0;flex:0 0 auto;position:relative;transition:.15s;
+}
+.item.on .box{background:var(--pri);border-color:var(--pri)}
+.item.on .box:after{
+  content:"";position:absolute;left:7px;top:2px;width:6px;height:11px;
+  border:2px solid #fff;border-top:0;border-left:0;transform:rotate(42deg);
+}
+.itemtxt{flex:1;min-width:0}
+.nm{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb{display:block;font-size:11.5px;color:#9aa5b6;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;flex:0 0 auto}
+.chip.cur{background:#e9f7ef;color:var(--ok)}
+.chip.sel{background:#e7f0ff;color:var(--pri)}
+.chip.mut{background:#f1f5fb;color:#94a3b8}
+
+/* 空状态 */
+.empty{padding:22px 10px;text-align:center;color:#9aa5b6;font-size:13px;line-height:1.7}
+
+/* 添加行 */
+.addrow{display:flex;gap:8px;margin-top:12px}
+.addrow input{
+  flex:1;min-width:0;border:1px solid var(--line);background:#fafbfd;border-radius:12px;
+  padding:11px 12px;font-size:14px;color:var(--txt);outline:none;
+}
+.addrow input:focus{border-color:#bfd3ff;background:#fff}
+.addrow button{flex:0 0 auto}
+
+/* 按钮 */
+.primary{
+  border:0;border-radius:12px;padding:11px 18px;font-size:14px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,var(--pri),var(--pri2));box-shadow:0 6px 16px -8px rgba(37,99,235,.9);
+}
+.primary:active{transform:translateY(1px)}
+.ghost{
+  border:1px solid var(--line);background:#fff;color:#374151;border-radius:12px;
+  padding:11px 16px;font-size:14px;font-weight:600;
+}
+.ghost.sm{padding:7px 14px;font-size:13px;border-radius:10px}
+.ghost:active{background:#f5f7fb}
+
+/* 自检 */
+.tests{margin-top:4px}
+.t{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #f2f5fa;font-size:13.5px}
+.t:last-child{border-bottom:0}
+.badge{flex:0 0 auto;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-top:1px}
+.badge.ok{background:#e9f7ef;color:var(--ok)}
+.badge.warn{background:#fff5e6;color:var(--warn)}
+.badge.bad{background:#fef0f0;color:var(--bad)}
+.badge.info{background:#eef2f9;color:#64748b}
+.tname{flex:0 0 auto;font-weight:600;min-width:74px}
+.tdesc{flex:1;color:var(--sub);font-size:12.5px;word-break:break-all}
+
+/* 日志 */
+details.log summary{
+  cursor:pointer;font-size:14px;font-weight:700;outline:none;list-style:none;
+}
+details.log summary::-webkit-details-marker{display:none}
+details.log summary:before{content:"▸ ";color:#a8b2c3}
+details.log[open] summary:before{content:"▾ "}
+pre{margin:12px 0 0;padding:12px;background:#f6f8fc;border-radius:12px;
+  font:12px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#475569;
+  max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+
+/* 提示条 */
+.banner{
+  display:none;margin:0;padding:11px 14px;background:#fef2f2;color:#991b1b;
+  font-size:13px;border-bottom:1px solid #fbd5d5;line-height:1.5;
+}
+.banner.show{display:block}
+.cmdbox{
+  width:100%;margin-top:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;
+  background:#f6f8fc;color:#475569;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;
+  resize:none;outline:none;word-break:break-all;
+}
+.foot{text-align:center;color:#a8b2c3;font-size:11.5px;margin-top:18px}
+
+/* 命令通道不通时，交互区置灰，避免误导 */
+body.dead .item{opacity:.4;pointer-events:none}
+body.dead .addrow{opacity:.4;pointer-events:none}
+body.dead .switch{opacity:.4;pointer-events:none}
+body.dead .card:nth-of-type(3) .hint{color:#b45309}
+
+/* 暗色 */
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0e1320;--card:#161d2c;--txt:#e8edf6;--sub:#93a0b4;--line:#232c3e;
+    --sh:0 1px 2px rgba(0,0,0,.4),0 10px 26px -14px rgba(0,0,0,.7)}
+  .meta .k{color:#6f7d93}
+  .pill{background:#1d2536;color:#aeb9cb}
+  .search{background:#1b2333}
+  .search input{color:var(--txt)}
+  .item:active{background:#1b2740}
+  .item.on{background:#18233a}
+  .item.on:active{background:#1b2841}
+  .box{border-color:#3a465c}
+  .ghost{background:#1b2333;color:#c8d2e0;border-color:#263043}
+  .ghost:active{background:#212b3d}
+  .addrow input{background:#1a2232;border-color:#263043;color:var(--txt)}
+  pre{background:#131a28;color:#a9b6c9}
+  .badge.info{background:#1d2536;color:#a9b6c9}
+  .cmdbox{background:#131a28;border-color:#263043;color:#a9b6c9}
+  .t{border-color:#1c2434}
+  .count{background:#1d2536;color:#a9b6c9}
+  .ssid{background:rgba(255,255,255,.14)}
+}
+</style>
+</head>
+<body>
+
+<div id="banner" class="banner"></div>
+
+<header class="hero">
+  <div class="brand">WiFiGuard</div>
+  <div class="bsub">连上指定 WiFi 时，让指定应用连不上网</div>
+  <div class="state">
+    <span id="dot" class="dot off"></span>
+    <span id="stateText">正在读取…</span>
+    <span id="ssidText" class="ssid">—</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="card lift">
+    <div class="row">
+      <div class="rowmain">
+        <h2>启用拦截</h2>
+        <p>关掉后所有应用立刻恢复联网</p>
+      </div>
+      <label class="switch"><input type="checkbox" id="mainSwitch" disabled><i></i></label>
+    </div>
+    <div class="meta">
+      <span class="k">规则链</span><span id="rulePill" class="pill">—</span>
+      <span class="k">守护</span><span id="daemonPill" class="pill">—</span>
+      <button id="btnDaemon" class="ghost sm" style="margin-left:auto;display:none">启动守护</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead">
+      <h2>受管应用</h2>
+      <span id="appCount" class="count">0</span>
+    </div>
+    <p class="hint">勾选后，只要连着下面这些 WiFi，它们就发不出请求</p>
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+        <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
+      </svg>
+      <input id="q" type="search" placeholder="搜索应用包名" autocomplete="off">
+    </div>
+    <div id="appList" class="list"><div class="empty">正在读取应用列表…</div></div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead">
+      <h2>触发 WiFi</h2>
+      <span id="wifiCount" class="count">0</span>
+    </div>
+    <p class="hint">名称要和系统里完全一致（大小写不敏感）</p>
+    <div id="wifiList" class="list"><div class="empty">正在读取 WiFi…</div></div>
+    <div class="addrow">
+      <input id="newSsid" placeholder="手动添加 WiFi 名称" autocomplete="off">
+      <button id="addSsid" class="primary">添加</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead">
+      <h2>环境诊断</h2>
+      <button id="btnDiag" class="ghost sm" style="margin-left:auto">重测</button>
+    </div>
+    <p class="hint">读不到数据时先看这里：逐条告诉你 ksu 接口、root、脚本路径各自卡在哪</p>
+    <div id="diagOut" class="tests"><div class="empty">探测中…</div></div>
+    <textarea id="cmdHint" class="cmdbox" readonly rows="3">su -c 'sh /data/adb/modules/wifiguard/bin/wg.sh selftest'</textarea>
+    <p class="hint">上面这条命令可以复制到 Termux / 任意 root 壳里跑。如果它能出结果，说明脚本没问题、只是页面执行接口不兼容；如果它也卡住，把输出发我。</p>
+  </section>
+
+  <section class="card">
+    <div class="cardhead">
+      <h2>自检</h2>
+      <button id="btnTest" class="ghost sm" style="margin-left:auto">运行</button>
+    </div>
+    <p class="hint">读不到应用或 WiFi 时，先跑一次自检看是哪一步受限</p>
+    <div id="testOut" class="tests"></div>
+  </section>
+
+  <details class="card log">
+    <summary>运行日志</summary>
+    <pre id="logOut">加载中…</pre>
+  </details>
+
+  <div class="foot">WiFiGuard v2.0 · 规则链 WG_OUT / WG_OUT6</div>
+</main>
+
+<script>
+(function(){
+"use strict";
+
+var MOD = "/data/adb/modules/wifiguard";
+var WG  = MOD + "/bin/wg.sh";
+var APPS = [];
+var WIFIS = [];
+var BUSY = false;
+
+function $(id){ return document.getElementById(id); }
+
+function b64e(s){
+  try { return btoa(unescape(encodeURIComponent(s))); } catch(e){ return ""; }
+}
+function b64d(s){
+  try { return decodeURIComponent(escape(atob(s))); } catch(e){ return ""; }
+}
+
+var KSU = null;
+var EXEC_MODE = "未知";
+
+/* KernelSU 一般把 ksu 注入到当前窗口；个别版本在父窗口/顶层，这里都找一遍 */
+function getKsu(){
+  var frames = [window, window.parent, window.top];
+  for (var i = 0; i < frames.length; i++){
+    try {
+      var w = frames[i];
+      if (!w) continue;
+      if (w.ksu && typeof w.ksu.exec === "function") return w.ksu;
+    } catch(e){ /* 跨源访问被拦，跳过 */ }
+  }
+  return null;
+}
+
+function hasKsu(){ return !!KSU; }
+
+/* 各版 ksu.exec 返回值结构不一样，统一成 {code,out,err} */
+function normResult(r){
+  if (r === null || r === undefined) return { code: 0, out: "", err: "" };
+  if (typeof r === "string") return { code: 0, out: r, err: "" };
+  if (typeof r === "object"){
+    var out = (r.stdout !== undefined ? r.stdout : (r.output !== undefined ? r.output : ""));
+    var err = (r.stderr !== undefined ? r.stderr : "");
+    var code = (r.errno !== undefined ? r.errno : (r.code !== undefined ? r.code : 0));
+    return { code: code, out: String(out === null ? "" : out), err: String(err === null ? "" : err) };
+  }
+  return { code: 0, out: String(r), err: "" };
+}
+
+function banner(msg, show){
+  var b = $("banner");
+  if (!show) { b.className = "banner"; b.textContent = ""; return; }
+  b.className = "banner show";
+  b.textContent = msg;
+}
+
+/* 命令执行：exec 试三种签名，600ms 没结果就换 spawn 通道 */
+function run(cmd, timeoutMs){
+  return new Promise(function(resolve, reject){
+    if (!hasKsu()){ reject({ code: "NO_KSU", msg: "页面里没有 ksu 对象" }); return; }
+
+    var limit = timeoutMs || 10000;
+    var settled = false;
+    var timer = null;
+    var spawnTimer = null;
+
+    function ok(v){ if (!settled){ settled = true; clearTimeout(timer); clearTimeout(spawnTimer); resolve(v); } }
+    function bad(e){ if (!settled){ settled = true; clearTimeout(timer); clearTimeout(spawnTimer); reject(e); } }
+
+    timer = setTimeout(function(){
+      bad({ code: "TIMEOUT", msg: (limit / 1000) + " 秒没有返回（exec 和 spawn 都没响应）：" + cmd.slice(0, 44) });
+    }, limit);
+
+    var cb = function(errno, stdout, stderr){
+      if (EXEC_MODE === "未知") EXEC_MODE = "callback";
+      ok({ code: (errno === undefined || errno === null) ? 0 : errno, out: stdout || "", err: stderr || "" });
+    };
+
+    var opts = '{"cwd":"' + MOD + '"}';
+    var ret = null;
+
+    try { ret = KSU.exec(cmd, opts, cb); }
+    catch(e1){
+      try { ret = KSU.exec(cmd, cb); }
+      catch(e2){
+        try { ret = KSU.exec(cmd); }
+        catch(e3){ bad({ code: "EXEC_THROW", msg: String(e3 && e3.message ? e3.message : e3) }); return; }
+      }
+    }
+
+    if (ret && typeof ret.then === "function"){
+      if (EXEC_MODE === "未知") EXEC_MODE = "exec-promise";
+      ret.then(function(v){ ok(normResult(v)); }, function(){});   /* 失败留给 spawn */
+    } else if (ret && typeof ret === "object"){
+      if (EXEC_MODE === "未知") EXEC_MODE = "exec-sync";
+      ok(normResult(ret));
+      return;
+    } else if (typeof ret === "string"){
+      if (EXEC_MODE === "未知") EXEC_MODE = "exec-sync-string";
+      ok(normResult(ret));
+      return;
+    }
+
+    /* exec 返回 undefined（回调式没回）或 Promise 一直挂：600ms 后用 spawn 接力，
+       spawn 的参数形态未知，四种常见写法依次试 */
+    if (typeof KSU.spawn === "function"){
+      var variants = [
+        [cmd],
+        ["sh", ["-c", cmd]],
+        ["/system/bin/sh", ["-c", cmd]],
+        ["sh", "-c", cmd]
+      ];
+      var step = function(i){
+        if (settled) return;
+        if (i >= variants.length){ if (EXEC_MODE === "未知") EXEC_MODE = "spawn-unknown"; return; }
+        var sp = null;
+        try { sp = KSU.spawn.apply(KSU, variants[i]); }
+        catch(e){ step(i + 1); return; }
+
+        if (sp && typeof sp.then === "function"){
+          EXEC_MODE = "spawn-promise";
+          sp.then(function(v){ if (!settled) ok(normResult(v)); },
+                  function(){ step(i + 1); });
+          setTimeout(function(){ if (!settled) step(i + 1); }, 1800);
+          return;
+        }
+        if (sp && typeof sp === "object" &&
+            (sp.stdout !== undefined || sp.out !== undefined || sp.output !== undefined)){
+          EXEC_MODE = "spawn-sync";
+          ok(normResult(sp));
+          return;
+        }
+        if (sp && sp.stdout && typeof sp.stdout.on === "function"){
+          EXEC_MODE = "spawn-stream";
+          var buf = "";
+          sp.stdout.on("data", function(d){ buf += String(d); });
+          var fin = function(){ if (!settled) ok({ code: 0, out: buf, err: "" }); };
+          if (typeof sp.on === "function"){
+            sp.on("exit", fin);
+            sp.on("close", fin);
+          }
+          setTimeout(fin, 1800);
+          return;
+        }
+        step(i + 1);
+      };
+      spawnTimer = setTimeout(function(){ step(0); }, 600);
+    }
+  });
+}
+
+function wg(args, timeoutMs){
+  return run("sh " + WG + " " + args, timeoutMs);
+}
+
+function parseKV(out){
+  var m = {};
+  (out || "").split("\n").forEach(function(l){
+    var i = l.indexOf("|");
+    if (i > 0) m[l.slice(0, i)] = l.slice(i + 1);
+  });
+  return m;
+}
+
+/* ---------------- 状态 ---------------- */
+function loadStatus(){
+  return wg("status").then(function(r){
+    var s = parseKV(r.out);
+    var en = (s.enabled === "1");
+    var target = (s.target === "1");
+    var rule = (s.rule === "1");
+    var daemon = (s.daemon === "1");
+    var ssid = b64d(s.ssid || "");
+
+    $("mainSwitch").checked = en;
+    $("mainSwitch").disabled = false;
+
+    var dot = $("dot"), txt = $("stateText");
+    if (!en){ dot.className = "dot off"; txt.textContent = "已停用"; }
+    else if (target && rule){ dot.className = "dot on"; txt.textContent = "拦截生效中"; }
+    else if (target && !rule){ dot.className = "dot warn"; txt.textContent = "正在应用规则…"; }
+    else { dot.className = "dot off"; txt.textContent = "待命中"; }
+
+    $("ssidText").textContent = ssid ? ssid : "未连接 WiFi";
+
+    var rp = $("rulePill");
+    rp.textContent = rule ? "WG_OUT 生效" : "WG_OUT 待命";
+    rp.className = "pill " + (rule ? "ok" : "");
+
+    var dp = $("daemonPill");
+    dp.textContent = daemon ? "运行中" : "未运行";
+    dp.className = "pill " + (daemon ? "ok" : "bad");
+    $("btnDaemon").style.display = daemon ? "none" : "block";
+
+    $("appCount").textContent = s.apps || "0";
+    $("wifiCount").textContent = s.ssids || "0";
+  });
+}
+
+/* ---------------- 应用 ---------------- */
+function renderApps(){
+  var list = $("appList");
+  var q = ($("q").value || "").trim().toLowerCase();
+  var rows = APPS.filter(function(a){
+    return q ? a.pkg.toLowerCase().indexOf(q) >= 0 : true;
+  }).sort(function(a, b){
+    if (a.sel !== b.sel) return a.sel ? -1 : 1;
+    return a.pkg < b.pkg ? -1 : 1;
+  });
+
+  if (!rows.length){
+    list.innerHTML = '<div class="empty">' +
+      (APPS.length ? "没有匹配的应用" : "没读到应用列表。点下面自检看看权限情况。") + '</div>';
+    return;
+  }
+
+  var html = "";
+  rows.forEach(function(a){
+    html += '<div class="item' + (a.sel ? " on" : "") + '" data-pkg="' + a.pkg + '">' +
+              '<span class="box"></span>' +
+              '<span class="itemtxt">' +
+                '<span class="nm">' + esc(a.pkg) + '</span>' +
+                '<span class="sb">uid ' + esc(a.uid || "—") + '</span>' +
+              '</span>' +
+              (a.sel ? '<span class="chip sel">受管</span>' : '') +
+            '</div>';
+  });
+  list.innerHTML = html;
+}
+
+function esc(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function loadApps(){
+  return wg("apps").then(function(r){
+    var rows = [];
+    (r.out || "").split("\n").forEach(function(l){
+      if (!l) return;
+      var p = l.split("|");
+      if (p.length < 3) return;
+      rows.push({ pkg: p[0], uid: p[1], sel: p[2] === "1" });
+    });
+    APPS = rows;
+    renderApps();
+  });
+}
+
+/* ---------------- WiFi ---------------- */
+function renderWifis(){
+  var list = $("wifiList");
+  var rows = WIFIS.slice().sort(function(a, b){
+    if (a.cur !== b.cur) return a.cur ? -1 : 1;
+    if (a.sel !== b.sel) return a.sel ? -1 : 1;
+    return a.name < b.name ? -1 : 1;
+  });
+
+  if (!rows.length){
+    list.innerHTML = '<div class="empty">没读到已保存的 WiFi。<br>可以连上 WiFi 后在这里手动添加名称。</div>';
+    return;
+  }
+
+  var html = "";
+  rows.forEach(function(w){
+    html += '<div class="item' + (w.sel ? " on" : "") + '" data-b64="' + esc(w.b64) + '">' +
+              '<span class="box"></span>' +
+              '<span class="itemtxt"><span class="nm">' + esc(w.name) + '</span></span>' +
+              (w.cur ? '<span class="chip cur">当前</span>' : '') +
+              (w.sel ? '<span class="chip sel">触发</span>' : '<span class="chip mut">不触发</span>') +
+            '</div>';
+  });
+  list.innerHTML = html;
+}
+
+function loadWifis(){
+  return wg("ssids").then(function(r){
+    var rows = [];
+    (r.out || "").split("\n").forEach(function(l){
+      if (!l) return;
+      var p = l.split("|");
+      if (p.length < 3) return;
+      rows.push({ b64: p[0], name: b64d(p[0]), sel: p[1] === "1", cur: p[2] === "1" });
+    });
+    WIFIS = rows;
+    renderWifis();
+  });
+}
+
+/* ---------------- 事件 ---------------- */
+function bind(){
+  $("mainSwitch").addEventListener("change", function(){
+    var on = this.checked;
+    wg(on ? "on" : "off").then(function(){
+      return loadStatus();
+    }).catch(report);
+  });
+
+  $("q").addEventListener("input", function(){ renderApps(); });
+
+  $("appList").addEventListener("click", function(e){
+    var el = e.target.closest ? e.target.closest(".item") : null;
+    if (!el || BUSY) return;
+    var pkg = el.getAttribute("data-pkg");
+    var item = null;
+    for (var i = 0; i < APPS.length; i++){ if (APPS[i].pkg === pkg) { item = APPS[i]; break; } }
+    if (!item) return;
+    BUSY = true;
+    item.sel = !item.sel;
+    renderApps();
+    var act = item.sel ? "set-app " : "del-app ";
+    wg(act + b64e(pkg)).then(function(){
+      BUSY = false;
+      loadStatus().catch(function(){});
+    }).catch(function(err){ BUSY = false; item.sel = !item.sel; renderApps(); report(err); });
+  });
+
+  $("wifiList").addEventListener("click", function(e){
+    var el = e.target.closest ? e.target.closest(".item") : null;
+    if (!el || BUSY) return;
+    var b = el.getAttribute("data-b64");
+    var item = null;
+    for (var i = 0; i < WIFIS.length; i++){ if (WIFIS[i].b64 === b) { item = WIFIS[i]; break; } }
+    if (!item) return;
+    BUSY = true;
+    item.sel = !item.sel;
+    renderWifis();
+    var act = item.sel ? "set-ssid " : "del-ssid ";
+    wg(act + b).then(function(){
+      BUSY = false;
+      loadStatus().catch(function(){});
+    }).catch(function(err){ BUSY = false; item.sel = !item.sel; renderWifis(); report(err); });
+  });
+
+  $("addSsid").addEventListener("click", function(){
+    var v = ($("newSsid").value || "").trim();
+    if (!v){ $("newSsid").focus(); return; }
+    if (v.length > 64){ banner("WiFi 名称太长，最多 64 个字符", true); return; }
+    $("newSsid").value = "";
+    wg("set-ssid " + b64e(v)).then(function(){
+      return loadWifis();
+    }).then(function(){
+      return loadStatus();
+    }).catch(report);
+  });
+
+  $("btnDaemon").addEventListener("click", function(){
+    wg("start").then(function(r){
+      if ((r.out || "").indexOf("started") < 0 && (r.out || "").indexOf("running") < 0){
+        banner("守护启动失败，可能没有 root 权限", true);
+      }
+      return loadStatus();
+    }).catch(report);
+  });
+
+  $("btnDiag").addEventListener("click", function(){ envProbe(); });
+
+  $("btnTest").addEventListener("click", function(){
+    var out = $("testOut");
+    out.innerHTML = '<div class="empty">正在检测…（自检要跑多项命令，通常 2–6 秒）</div>';
+    wg("selftest", 25000).then(function(r){
+      var html = "";
+      (r.out || "").split("\n").forEach(function(l){
+        if (!l) return;
+        var p = l.split("|");
+        if (p.length < 3) return;
+        html += '<div class="t">' +
+                  '<span class="badge ' + esc(p[0]) + '">' +
+                    (p[0] === "ok" ? "通过" : p[0] === "warn" ? "注意" : p[0] === "bad" ? "失败" : "信息") +
+                  '</span>' +
+                  '<span class="tname">' + esc(p[1]) + '</span>' +
+                  '<span class="tdesc">' + esc(p.slice(2).join("|")) + '</span>' +
+                '</div>';
+      });
+      out.innerHTML = html || '<div class="empty">没有输出</div>';
+      return wg("log");
+    }).then(function(r){
+      if (r) $("logOut").textContent = r.out || "（空）";
+    }).catch(report);
+  });
+
+  document.querySelector("details.log").addEventListener("toggle", function(){
+    if (this.open){
+      wg("log").then(function(r){ $("logOut").textContent = r.out || "（空）"; }).catch(function(){});
+    }
+  });
+}
+
+function badgeText(l){
+  return l === "ok" ? "通过" : l === "warn" ? "注意" : l === "bad" ? "失败" : "信息";
+}
+
+function report(err){
+  var code = (err && err.code) ? err.code : "ERR";
+  var msg  = (err && err.msg) ? err.msg : ((err && err.message) ? err.message : "未知错误");
+  var tip = ({
+    NO_KSU: "页面里没有 ksu 对象：这个界面必须在 KernelSU 管理器的模块卡片上点『打开』运行，用普通浏览器打开只是个空壳。",
+    TIMEOUT: "这版 KernelSU 的 WebUI 桥不开放执行权限，页面改不了配置。请回模块卡片点『执行』，用文本界面配置，功能一模一样。",
+    EXEC_THROW: "调用 ksu.exec 直接抛出异常，你这版桥的接口签名和页面不匹配。请用模块卡片的『执行』。",
+    EXEC_REJECT: "ksu.exec 返回了失败，请用模块卡片的『执行』配置。"
+  })[code] || "执行出错";
+  if (code === "TIMEOUT" || code === "NO_KSU" || code === "EXEC_THROW"){
+    document.body.className = (document.body.className || "") + " dead";
+  }
+  banner(tip + "（" + msg + "）", true);
+}
+
+function renderDiag(rows){
+  var html = "";
+  rows.forEach(function(r){
+    html += '<div class="t">' +
+              '<span class="badge ' + r.level + '">' + badgeText(r.level) + '</span>' +
+              '<span class="tname">' + esc(r.name) + '</span>' +
+              '<span class="tdesc">' + esc(r.desc) + '</span>' +
+            '</div>';
+  });
+  $("diagOut").innerHTML = html || '<div class="empty">没有结果</div>';
+}
+
+function fnSig(f){
+  try {
+    var s = String(f).replace(/\s+/g, " ");
+    return s.length > 130 ? s.slice(0, 130) + " …" : s;
+  } catch(e){ return "读不到源码"; }
+}
+
+function brief(v){
+  try {
+    if (v === null || v === undefined) return String(v);
+    if (typeof v === "string") return v.length > 90 ? v.slice(0, 90) + "…" : v;
+    if (typeof v === "number" || typeof v === "boolean") return String(v);
+    if (Array.isArray(v)) return "数组[" + v.length + "]" + (v.length ? " · " + brief(v[0]) : "");
+    if (typeof v === "object"){
+      var out = [];
+      var keys = Object.keys(v).slice(0, 8);
+      for (var i = 0; i < keys.length; i++) out.push(keys[i] + "=" + brief(v[keys[i]]));
+      return "{" + out.join(", ") + "}";
+    }
+    return String(v);
+  } catch(e){ return "无法描述"; }
+}
+
+function withTimeout(p, ms){
+  return Promise.race([p, new Promise(function(_, rej){
+    setTimeout(function(){ rej(new Error("超过 " + ms + "ms 没返回")); }, ms);
+  })]);
+}
+
+/* 把这个 bridge 到底长什么样摊出来：函数源码、io 能力、listPackages、spawn 返回 */
+async function probeBridge(rows){
+  function add(level, name, desc){ rows.push({ level: level, name: name, desc: desc }); }
+
+  var keys = ["exec", "spawn", "io", "pm", "listPackages", "getPackagesInfo", "moduleInfo"];
+  for (var i = 0; i < keys.length; i++){
+    var n = keys[i];
+    var f = KSU[n];
+    if (f === undefined) continue;
+    var t = typeof f;
+    add("info", n, t === "function" ? ("函数 · " + fnSig(f)) : (t + " · " + brief(f)));
+  }
+
+  if (KSU.io && typeof KSU.io === "object"){
+    var ioKeys = [];
+    try { for (var k in KSU.io) ioKeys.push(k); } catch(e){}
+    add("info", "io 能力", ioKeys.join(", ") || "（无方法）");
+
+    var rf = KSU.io.readFile || KSU.io.read || KSU.io.cat;
+    if (typeof rf === "function"){
+      try {
+        var c = rf.call(KSU.io, MOD + "/module.prop");
+        var r = (c && typeof c.then === "function") ? await withTimeout(c, 4000) : c;
+        add((String(r).indexOf("id=") >= 0) ? "ok" : "warn", "io 读 module.prop", brief(r));
+      } catch(e){ add("warn", "io 读 module.prop", String(e && e.message ? e.message : e)); }
+    }
+  }
+
+  if (typeof KSU.listPackages === "function"){
+    try {
+      var lp = KSU.listPackages();
+      var lr = (lp && typeof lp.then === "function") ? await withTimeout(lp, 5000) : lp;
+      add("ok", "listPackages", brief(lr));
+    } catch(e){ add("warn", "listPackages", String(e && e.message ? e.message : e)); }
+  }
+}
+
+/* 环境诊断：把“到底是哪一层不通”逐条摊开，而不是只转圈 */
+async function envProbe(){
+  var rows = [];
+  function add(level, name, desc){ rows.push({ level: level, name: name, desc: desc }); }
+
+  $("diagOut").innerHTML = '<div class="empty">正在探测…最多 20 秒</div>';
+
+  if (!hasKsu()){
+    add("bad", "ksu 对象", "没有。页面不是从 KernelSU 模块卡片打开的，所有命令都执行不了");
+    try { add("info", "页面地址", location.href); } catch(e){}
+    renderDiag(rows);
+    return;
+  }
+
+  add("ok", "ksu 对象", "已检测到");
+  try { add("info", "exec 参数个数", String(KSU.exec.length)); } catch(e){ add("info", "exec 参数个数", "读不到"); }
+  try {
+    var keys = [];
+    for (var k in KSU){ keys.push(k); }
+    add("info", "ksu 字段", keys.join(", ") || "（无）");
+  } catch(e){}
+
+  await probeBridge(rows);
+
+  try {
+    var r1 = await run("id");
+    add((r1.out || "").indexOf("uid=0") >= 0 ? "ok" : "warn", "root 身份",
+        (r1.out || "").trim() || ("空输出，errno=" + r1.code));
+    if (r1.err && r1.err.trim()) add("warn", "stderr", r1.err.trim().slice(0, 120));
+    add("info", "调用方式", EXEC_MODE);
+  } catch(e){
+    add("bad", "执行 id", (e.code || "") + " " + (e.msg || ""));
+    renderDiag(rows);
+    return;
+  }
+
+  try {
+    var r2 = await run("ls " + MOD + "/bin/wg.sh");
+    if ((r2.out || "").indexOf("wg.sh") >= 0) add("ok", "脚本路径", "存在");
+    else add("bad", "脚本路径", "找不到 " + MOD + "/bin/wg.sh" + (r2.err ? ("｜" + r2.err.trim()) : ""));
+  } catch(e){
+    add("bad", "脚本路径", (e.code || "") + " " + (e.msg || ""));
+  }
+
+  try {
+    var r3 = await run("sh " + WG + " current");
+    var cur = (r3.out || "").trim();
+    add(cur ? "ok" : "warn", "读取当前 WiFi", cur || ("空输出，stderr=" + (r3.err || "无")));
+  } catch(e){
+    add("bad", "读 WiFi", (e.code || "") + " " + (e.msg || ""));
+  }
+
+  renderDiag(rows);
+}
+
+function loadAll(){
+  return Promise.all([loadStatus(), loadApps(), loadWifis()])
+    .then(function(){ if (hasKsu()) banner("", false); })
+    .catch(report);
+}
+
+/* ---------------- 启动 ---------------- */
+function boot(){
+  KSU = getKsu();
+  bind();
+  if (!KSU){
+    banner("没有检测到 KernelSU 环境。请回到模块页面，点卡片上的『打开』来运行这个界面，普通浏览器打开是空的。", true);
+    $("appList").innerHTML = '<div class="empty">需要在 KernelSU 内打开</div>';
+    $("wifiList").innerHTML = '<div class="empty">需要在 KernelSU 内打开</div>';
+    envProbe();
+    return;
+  }
+
+  // 诊断和数据并发跑：接口不通时诊断卡会先报出卡在哪，不用干等
+  envProbe();
+  loadAll();
+
+  setInterval(function(){
+    if (!BUSY) loadStatus().catch(function(){});
+  }, 5000);
+}
+
+if (document.readyState === "loading"){
+  document.addEventListener("DOMContentLoaded", boot);
+} else {
+  boot();
+}
+
+})();
+</script>
+</body>
+</html>
