@@ -28,3 +28,6 @@ guide-shot.png
 
 # ---- 测试脚本：想保留复现记录就把下面这行注释掉 ----
 wg-*.ps1
+
+# ---- Release 打包暂存目录（产物走 GitHub Releases，不进版本库）----
+dist/
